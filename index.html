@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מחשבון הלוואה</title>
+<meta name="claude:search" content="A Hebrew loan calculator: pick a currency, enter the loan amount, term in years and annual interest rate, and it shows the fixed monthly payment. It splits the payment into interest and principal and shows total interest over the loan. One button builds a full Spitzer (French amortization) schedule by month or by year, with a copy button for Excel. White, black and red Swiss-style layout with large numerals; also called a mortgage calculator or amortization table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f1f1f1);--mut:light-dark(#666,#9b9b9b);--line:light-dark(#e4e4e4,#2a2a2a);--fld:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff4562);--pan:light-dark(#0e0e0e,#1b1b1b);--num:"Archivo","Heebo",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Heebo","Archivo",system-ui,sans-serif;overflow-x:clip;border-top:10px solid var(--ink)}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+.n{font-family:var(--num);font-stretch:112%;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}
+.red{color:var(--red)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:26px 20px 18px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 24px}
+h1{margin:0;font:800 clamp(32px,5vw,48px)/1.05 "Heebo",sans-serif;letter-spacing:-.01em}
+header p{margin:0;color:var(--mut)}
+</style>
+<header class="w"><h1>מחשבון הלוואה</h1><p>שיטת שפיצר · החזר חודשי קבוע</p></header>
+
+<style>
+.calc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);border-top:3px solid var(--ink)}
+.in{padding:28px 0;padding-inline-end:40px;display:grid;gap:22px;align-content:start}
+.lb{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-width:52px;height:44px;padding:0 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:700;font-size:16px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.f{display:flex;align-items:center;background:var(--fld);border-bottom:2px solid var(--ink)}
+.f:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.f span{padding:0 16px;color:var(--mut);font-weight:700;font-size:18px;white-space:nowrap}
+.f input{flex:1;width:100%;height:56px;border:0;background:transparent;color:var(--ink);font:650 22px var(--num);font-stretch:112%;padding:0 16px;direction:ltr;text-align:right}
+.f input:focus{outline:none}
+.hint{font-size:13px;color:var(--mut);margin-top:6px;min-height:20px}
+.go{height:56px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:17px;padding:0 24px}
+.go:hover{filter:brightness(1.08)}.go:disabled{opacity:.4;cursor:default}
+.res{background:var(--pan);color:#fff;padding:30px clamp(20px,4vw,48px) 36px;display:grid;gap:26px;align-content:start}
+.res .lb,.res small{color:#b8b8b8}
+.res .red{color:#ff4562}
+.big{display:block;font-weight:800;font-size:clamp(50px,9.5vw,108px);line-height:1;letter-spacing:-.02em;text-align:right}
+.cnt{color:#b8b8b8;margin-top:10px}
+.g{display:grid;gap:16px;border-top:1px solid #3a3a3a;padding-top:18px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g b{display:block;font-size:clamp(18px,2.3vw,26px);line-height:1.25;font-weight:700;text-align:right}
+.g small{font-size:13px}
+.cap{grid-column:1/-1;font-weight:700;font-size:14px;color:#b8b8b8}
+.bar{grid-column:1/-1;display:flex;height:22px;background:#fff}
+.bar i{display:block;background:#ff2a4d;transition:width .3s}
+@media(max-width:820px){.calc{grid-template-columns:minmax(0,1fr)}.in{padding-inline-end:0}.res{margin:0 -20px}}
+@media(max-width:420px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.g3>div:last-child{grid-column:1/-1}}
+</style>
+<main class="w">
+<section class="calc">
+  <div class="in">
+    <div>
+      <span class="lb" id="curl">מטבע</span>
+      <div class="seg" id="cur" role="group" aria-labelledby="curl"></div>
+    </div>
+    <div>
+      <label class="lb" for="amt">גובה ההלוואה</label>
+      <div class="f"><input id="amt" inputmode="decimal" autocomplete="off"><span id="sym"></span></div>
+    </div>
+    <div>
+      <label class="lb" for="yrs">תקופה</label>
+      <div class="f"><input id="yrs" inputmode="decimal" autocomplete="off"><span>שנים</span></div>
+      <div class="hint" id="nh"></div>
+    </div>
+    <div>
+      <label class="lb" for="rate">ריבית שנתית</label>
+      <div class="f"><input id="rate" inputmode="decimal" autocomplete="off"><span>%</span></div>
+    </div>
+    <button class="go" id="gen">צור טבלת שפיצר</button>
+  </div>
+
+  <div class="res" aria-live="polite">
+    <div>
+      <span class="lb">החזר חודשי</span>
+      <span class="big n" id="pay"></span>
+      <div class="cnt" id="cnt"></div>
+    </div>
+    <div class="g g2">
+      <div class="cap">מתוכו בתשלום הראשון</div>
+      <div><small class="red">ריבית</small><b class="n red" id="fi"></b></div>
+      <div><small>קרן</small><b class="n" id="fp"></b></div>
+    </div>
+    <div class="g g3">
+      <div class="cap">על כל תקופת ההלוואה</div>
+      <div class="bar" aria-hidden="true"><i id="bi"></i></div>
+      <div><small>קרן</small><b class="n" id="tp"></b></div>
+      <div><small class="red">ריבית <span id="ip"></span></small><b class="n red" id="ti"></b></div>
+      <div><small>סה״כ החזר</small><b class="n" id="tt"></b></div>
+    </div>
+  </div>
+</section>
+
+<style>
+#tsec{padding:48px 0 16px}
+.th{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 20px;border-bottom:3px solid var(--ink);padding-bottom:14px}
+h2{margin:0;font:800 clamp(28px,4vw,40px)/1.05 "Heebo",sans-serif}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{height:44px;padding:0 16px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:700}
+.btn:hover{background:var(--ink);color:var(--bg)}
+#cmsg{font-size:14px;color:var(--mut);min-height:22px;margin:8px 0 0}
+.tbl{max-height:72vh;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{position:sticky;top:0;z-index:1;background:var(--bg);text-align:start;font-size:13px;color:var(--mut);font-weight:700;padding:12px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-family:var(--num);font-stretch:112%;font-variant-numeric:tabular-nums}
+td:first-child{color:var(--mut)}
+td:nth-child(2){color:var(--red)}
+td:nth-child(4){font-weight:700}
+.mo tbody tr:nth-child(12n) td{border-bottom-color:var(--mut)}
+tfoot td{position:sticky;bottom:0;background:var(--bg);font-weight:800;border-top:3px solid var(--ink);border-bottom:0;color:var(--ink)}
+.mb{display:block;width:110px;height:10px;background:var(--ink)}
+.mb i{display:block;height:100%;background:var(--red)}
+</style>
+<section id="tsec" hidden>
+  <div class="th">
+    <h2>טבלת שפיצר</h2>
+    <div class="tools">
+      <div class="seg" id="view" role="group" aria-label="תצוגה">
+        <button data-v="m">חודשי</button><button data-v="y">שנתי</button>
+      </div>
+      <button class="btn" id="copy">העתק לאקסל</button>
+      <button class="btn" id="hide">הסתר</button>
+    </div>
+  </div>
+  <p id="cmsg" aria-live="polite"></p>
+  <div class="tbl">
+    <table id="tab">
+      <thead><tr><th id="h0">חודש</th><th>ריבית (<span class="cs"></span>)</th><th>קרן (<span class="cs"></span>)</th><th>החזר (<span class="cs"></span>)</th><th>יתרה (<span class="cs"></span>)</th><th><span class="red">ריבית</span> / קרן</th></tr></thead>
+      <tbody id="tb"></tbody>
+      <tfoot id="tf"></tfoot>
+    </table>
+  </div>
+</section>
+</main>
+
+<style>
+footer{padding:28px 20px 40px;color:var(--mut);font-size:13px}
+</style>
+<footer class="w">החישוב לפי שיטת שפיצר: ריבית שנתית חלקי 12, החזר חודשי קבוע לאורך כל התקופה. לא כולל הצמדה למדד, עמלות או ביטוחים.</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const CUR = [['ILS','₪'],['USD','$'],['EUR','€'],['THB','฿'],['GBP','£']];
+const SYM = Object.fromEntries(CUR);
+const KEY = 'loan-calc-v1';
+let st = {cur:'ILS', amt:'1000000', yrs:'25', rate:'5', view:'m', shown:false};
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') st = {...st, ...s}; } catch (e) {}
+if (!SYM[st.cur]) st.cur = 'ILS';
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+const num = v => parseFloat(String(v).replace(/[,\s]/g, ''));
+const f2 = x => x.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const f0 = x => x.toLocaleString('en-US', {maximumFractionDigits:0});
+const money = (x, d) => SYM[st.cur] + ' ' + (d === 0 ? f0(x) : f2(x));
+const fmtIn = v => { const x = num(v); return x > 0 ? x.toLocaleString('en-US', {maximumFractionDigits:2}) : String(v); };
+
+function calc(P, n, rate) {
+  const r = rate / 1200;
+  const M = r ? P * r / (1 - Math.pow(1 + r, -n)) : P / n;
+  let bal = P, ti = 0, tp = 0;
+  const rows = [];
+  for (let i = 1; i <= n; i++) {
+    const it = bal * r;
+    const pr = i === n ? bal : M - it;
+    bal = i === n ? 0 : bal - pr;
+    ti += it; tp += it + pr;
+    rows.push({i, int: it, prin: pr, pay: it + pr, bal: Math.max(bal, 0)});
+  }
+  return {P, n, M, rows, ti, tp};
+}
+
+function yearly(rows) {
+  const out = [];
+  for (const o of rows) {
+    const y = Math.ceil(o.i / 12);
+    let a = out[y - 1];
+    if (!a) a = out[y - 1] = {i: y, int: 0, prin: 0, pay: 0, bal: 0};
+    a.int += o.int; a.prin += o.prin; a.pay += o.pay; a.bal = o.bal;
+  }
+  return out;
+}
+
+let last = null;
+
+function table(r) {
+  const m = st.view === 'm';
+  const rows = m ? r.rows : yearly(r.rows);
+  $('h0').textContent = m ? 'חודש' : 'שנה';
+  $('tab').classList.toggle('mo', m);
+  $('tb').innerHTML = rows.map(o =>
+    `<tr><td>${o.i}</td><td>${f2(o.int)}</td><td>${f2(o.prin)}</td><td>${f2(o.pay)}</td><td>${f2(o.bal)}</td><td><span class="mb"><i style="width:${(o.pay ? o.int / o.pay * 100 : 0).toFixed(1)}%"></i></span></td></tr>`
+  ).join('');
+  $('tf').innerHTML = `<tr><td>סה״כ</td><td>${f2(r.ti)}</td><td>${f2(r.P)}</td><td>${f2(r.tp)}</td><td></td><td></td></tr>`;
+  for (const b of $('view').children) b.setAttribute('aria-pressed', b.dataset.v === st.view);
+}
+
+function render() {
+  $('sym').textContent = SYM[st.cur];
+  for (const s of document.querySelectorAll('.cs')) s.textContent = SYM[st.cur];
+  for (const b of $('cur').children) b.setAttribute('aria-pressed', b.dataset.c === st.cur);
+  const P = num(st.amt), y = num(st.yrs), rt = num(st.rate);
+  const n = Math.round(y * 12);
+  const ok = P > 0 && n >= 1 && n <= 1200 && rt >= 0 && rt < 100;
+  $('nh').textContent = n >= 1 && n <= 1200 ? n + ' תשלומים חודשיים' : '';
+  $('gen').disabled = !ok;
+  if (!ok) {
+    for (const id of ['pay','fi','fp','tp','ti','tt']) $(id).textContent = '—';
+    $('cnt').textContent = 'הזן סכום, תקופה וריבית';
+    $('ip').textContent = '';
+    $('bi').style.width = '0';
+    $('tsec').hidden = true;
+    last = null;
+    return;
+  }
+  const r = last = calc(P, n, rt);
+  $('pay').textContent = money(r.M);
+  $('cnt').textContent = '× ' + n + ' תשלומים';
+  $('fi').textContent = money(r.rows[0].int);
+  $('fp').textContent = money(r.rows[0].prin);
+  $('tp').textContent = money(P, 0);
+  $('ti').textContent = money(r.ti, 0);
+  $('tt').textContent = money(r.tp, 0);
+  const ip = r.tp ? r.ti / r.tp * 100 : 0;
+  $('ip').textContent = '· ' + ip.toFixed(1) + '%';
+  $('bi').style.width = ip + '%';
+  $('tsec').hidden = !st.shown;
+  if (st.shown) table(r);
+}
+
+$('cur').innerHTML = CUR.map(([c, s]) => `<button data-c="${c}" aria-label="${c}">${s} <small>${c}</small></button>`).join('');
+$('cur').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.cur = b.dataset.c; save(); render(); });
+$('view').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.view = b.dataset.v; save(); if (last) table(last); });
+
+for (const k of ['amt','yrs','rate']) {
+  const el = $(k);
+  el.value = k === 'amt' ? fmtIn(st[k]) : st[k];
+  el.addEventListener('input', () => { st[k] = el.value; save(); render(); });
+  if (k === 'amt') el.addEventListener('blur', () => { el.value = fmtIn(el.value); });
+}
+
+$('gen').addEventListener('click', () => {
+  st.shown = true; save(); render();
+  $('tsec').scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+$('hide').addEventListener('click', () => { st.shown = false; save(); render(); $('gen').focus(); });
+
+function tsv() {
+  if (!last) return '';
+  const m = st.view === 'm';
+  const rows = m ? last.rows : yearly(last.rows);
+  const c = SYM[st.cur];
+  const out = [[m ? 'חודש' : 'שנה', `ריבית (${c})`, `קרן (${c})`, `החזר (${c})`, `יתרה (${c})`].join('\t')];
+  for (const o of rows) out.push([o.i, o.int.toFixed(2), o.prin.toFixed(2), o.pay.toFixed(2), o.bal.toFixed(2)].join('\t'));
+  out.push(['סה״כ', last.ti.toFixed(2), last.P.toFixed(2), last.tp.toFixed(2), ''].join('\t'));
+  return out.join('\n');
+}
+
+$('copy').addEventListener('click', async () => {
+  const t = tsv();
+  let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
+  if (!ok) {
+    try {
+      const a = document.createElement('textarea');
+      a.value = t; a.style.position = 'fixed'; a.style.opacity = '0';
+      document.body.appendChild(a); a.select();
+      ok = document.execCommand('copy'); a.remove();
+    } catch (e) {}
+  }
+  $('cmsg').textContent = ok ? 'הטבלה הועתקה. אפשר להדביק ישר באקסל או בגוגל שיטס.' : 'הדפדפן חסם את ההעתקה. סמן את הטבלה והעתק ידנית.';
+});
+
+render();
+}
+</script>
+</body>
+</html>
